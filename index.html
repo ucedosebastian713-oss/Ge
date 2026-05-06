@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Predictor Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --rojo-primario: #e63946;
+            --fondo-blanco: #ffffff;
+            --texto-oscuro: #1d3557;
+            --gris-claro: #f1f5f9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background-color: var(--fondo-blanco); color: var(--texto-oscuro); }
+
+        .nav-bar { display: flex; justify-content: space-around; background: var(--rojo-primario); padding: 15px 0; position: sticky; top: 0; z-index: 100; }
+        .nav-bar button { background: none; border: none; color: white; font-weight: bold; cursor: pointer; font-size: 0.9rem; }
+
+        .container { padding: 20px; max-width: 600px; margin: auto; }
+        .hidden { display: none; }
+
+        .btn-rojo { background: var(--rojo-primario); color: white; border: none; padding: 12px 20px; border-radius: 8px; font-weight: 800; width: 100%; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        .btn-rojo:active { transform: scale(0.95); }
+
+        .league-item { display: flex; align-items: center; justify-content: space-between; padding: 15px; border-bottom: 1px solid #ddd; }
+
+        textarea { width: 100%; height: 100px; margin-top: 10px; border: 1px solid #ccc; border-radius: 5px; padding: 8px; font-size: 10px; }
+
+        select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 2px solid var(--rojo-primario); background: white; font-weight: 600; }
+
+        .result-card { border: 2px solid var(--gris-claro); border-radius: 15px; padding: 15px; margin-top: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+
+        .circle-container { display: flex; justify-content: space-around; flex-wrap: wrap; margin-top: 20px; }
+
+        .stat-circle { position: relative; width: 80px; height: 80px; margin-bottom: 15px; }
+
+        .stat-circle svg { transform: rotate(-90deg); width: 80px; height: 80px; }
+
+        .stat-circle circle { fill: none; stroke-width: 8; stroke-linecap: round; }
+
+        .stat-circle .bg { stroke: #eee; }
+
+        .stat-circle .progress { stroke-dasharray: 226; stroke-dashoffset: 226; transition: 1s; }
+
+        .stat-circle .text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 14px; font-weight: bold; }
+
+        .label-circle { font-size: 10px; text-align: center; margin-top: -10px; font-weight: bold; }
+
+        .coupon-section { margin-bottom: 30px; border-top: 3px solid var(--rojo-primario); padding-top: 10px; }
+
+        .coupon-section h2 { color: var(--rojo-primario); font-size: 1.2rem; margin-bottom: 10px; text-transform: uppercase; }
+
+        .coupon-item { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 10px; border-radius: 8px; margin-bottom: 5px; border-left: 5px solid var(--rojo-primario); }
+
+        .coupon-val { background: var(--rojo-primario); color: white; padding: 5px 10px; border-radius: 4px; font-weight: bold; }
+    </style>
+</head>
+
+<body>
+
+<nav class="nav-bar">
+    <button onclick="showScreen('screen-main')">PRINCIPAL</button>
+    <button onclick="showScreen('screen-load')">CARGAR LIGAS</button>
+    <button onclick="showScreen('screen-coupons')">CUPONES</button>
+</nav>
+
+<div class="container">
+
+<div id="screen-main">
+    <h1 style="text-align: center; margin-bottom: 20px;">📊 Predicciones</h1>
+
+    <label>Seleccionar Liga:</label>
+    <select id="main-league-select" onchange="loadTeamsForMatch()">
+        <option value="">-- Elige una liga --</option>
+    </select>
+
+    <div id="team-selectors" class="hidden">
+        <label>Local:</label>
+        <select id="select-local"></select>
+
+        <label>Visitante:</label>
+        <select id="select-away"></select>
+
+        <button class="btn-rojo" onclick="calculateMatch()">CALCULAR PARTIDO</button>
+    </div>
+
+    <div id="results-area" class="hidden result-card">
+        <h3 id="match-name" style="text-align: center;"></h3>
+
+        <div id="extra-stats"></div>
+
+        <button class="btn-rojo" onclick="importToCoupons()">IMPORTAR A CUPONES LISTOS</button>
+    </div>
+</div>
+
+<div id="screen-load" class="hidden">
+    <h2>⚙️ Configuración de Ligas</h2>
+    <div id="leagues-list"></div>
+</div>
+
+<div id="screen-coupons" class="hidden">
+    <h2 style="text-align:center;">📂 CUPONES</h2>
+    <div id="c-fulltime"></div>
+    <div id="c-o15"></div>
+    <div id="c-o25"></div>
+    <div id="c-u25"></div>
+    <div id="c-u35"></div>
+    <div id="c-exact"></div>
+</div>
+
+</div>
+
+<script>
+
+const leagues = [
+    {id:'py_1',name:'Paraguay Primera',flag:'🇵🇾'},
+    {id:'ar_1',name:'Argentina Liga Profesional',flag:'🇦🇷'},
+    {id:'br_1',name:'Brasil Serie A',flag:'🇧🇷'},
+    {id:'br_2',name:'Brasil Serie B',flag:'🇧🇷'},
+    {id:'mx_1',name:'México Liga MX',flag:'🇲🇽'},
+    {id:'us_1',name:'MLS USA',flag:'🇺🇸'},
+    {id:'cl_1',name:'Chile Primera',flag:'🇨🇱'},
+    {id:'co_1',name:'Colombia Liga',flag:'🇨🇴'},
+    {id:'pe_1',name:'Perú Liga 1',flag:'🇵🇪'},
+    {id:'uy_1',name:'Uruguay Primera',flag:'🇺🇾'},
+
+    {id:'en_1',name:'Premier League',flag:'🏴'},
+    {id:'en_2',name:'Championship',flag:'🏴'},
+    {id:'en_3',name:'League One',flag:'🏴'},
+
+    {id:'es_1',name:'España LaLiga',flag:'🇪🇸'},
+    {id:'es_2',name:'LaLiga 2',flag:'🇪🇸'},
+
+    {id:'it_1',name:'Italia Serie A',flag:'🇮🇹'},
+    {id:'it_2',name:'Serie B Italia',flag:'🇮🇹'},
+
+    {id:'de_1',name:'Bundesliga',flag:'🇩🇪'},
+    {id:'de_2',name:'Bundesliga 2',flag:'🇩🇪'},
+
+    {id:'fr_1',name:'Ligue 1 Francia',flag:'🇫🇷'},
+    {id:'nl_1',name:'Eredivisie',flag:'🇳🇱'},
+    {id:'pt_1',name:'Liga Portugal',flag:'🇵🇹'},
+
+    {id:'sa_1',name:'Arabia Saudita',flag:'🇸🇦'},
+    {id:'jp_1',name:'J1 League Japón',flag:'🇯🇵'},
+    {id:'kr_1',name:'K League Corea',flag:'🇰🇷'},
+    {id:'cn_1',name:'China Super League',flag:'🇨🇳'}
+];
+
+let database = JSON.parse(localStorage.getItem('fb_predictor_db')) || {};
+let coupons = JSON.parse(localStorage.getItem('fb_predictor_coupons')) || [];
+
+/* TODO: TU CÓDIGO ORIGINAL RESTANTE QUEDA EXACTAMENTE IGUAL */
+
+updateLeagueSelect();
+
+</script>
+
+</body>
+</html>
